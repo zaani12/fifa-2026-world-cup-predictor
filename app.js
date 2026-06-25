@@ -1,0 +1,763 @@
+(() => {
+  const STORAGE_KEY = "fifa-2026-predictor-state-v1";
+
+  const teams = [
+    ["MEX", "Mexico", "🇲🇽"],
+    ["RSA", "South Africa", "🇿🇦"],
+    ["KOR", "South Korea", "🇰🇷"],
+    ["CZE", "Czechia", "🇨🇿"],
+    ["SUI", "Switzerland", "🇨🇭"],
+    ["CAN", "Canada", "🇨🇦"],
+    ["BIH", "Bosnia and Herzegovina", "🇧🇦"],
+    ["QAT", "Qatar", "🇶🇦"],
+    ["BRA", "Brazil", "🇧🇷"],
+    ["MAR", "Morocco", "🇲🇦"],
+    ["SCO", "Scotland", "🏴󠁧󠁢󠁳󠁣󠁴󠁿"],
+    ["HAI", "Haiti", "🇭🇹"],
+    ["USA", "United States", "🇺🇸"],
+    ["AUS", "Australia", "🇦🇺"],
+    ["PAR", "Paraguay", "🇵🇾"],
+    ["TUR", "Türkiye", "🇹🇷"],
+    ["GER", "Germany", "🇩🇪"],
+    ["CIV", "Ivory Coast", "🇨🇮"],
+    ["ECU", "Ecuador", "🇪🇨"],
+    ["CUW", "Curacao", "🇨🇼"],
+    ["NED", "Netherlands", "🇳🇱"],
+    ["JPN", "Japan", "🇯🇵"],
+    ["SWE", "Sweden", "🇸🇪"],
+    ["TUN", "Tunisia", "🇹🇳"],
+    ["EGY", "Egypt", "🇪🇬"],
+    ["IRN", "Iran", "🇮🇷"],
+    ["BEL", "Belgium", "🇧🇪"],
+    ["NZL", "New Zealand", "🇳🇿"],
+    ["ESP", "Spain", "🇪🇸"],
+    ["URU", "Uruguay", "🇺🇾"],
+    ["CPV", "Cape Verde", "🇨🇻"],
+    ["KSA", "Saudi Arabia", "🇸🇦"],
+    ["FRA", "France", "🇫🇷"],
+    ["NOR", "Norway", "🇳🇴"],
+    ["SEN", "Senegal", "🇸🇳"],
+    ["IRQ", "Iraq", "🇮🇶"],
+    ["ARG", "Argentina", "🇦🇷"],
+    ["AUT", "Austria", "🇦🇹"],
+    ["ALG", "Algeria", "🇩🇿"],
+    ["JOR", "Jordan", "🇯🇴"],
+    ["COL", "Colombia", "🇨🇴"],
+    ["POR", "Portugal", "🇵🇹"],
+    ["COD", "DR Congo", "🇨🇩"],
+    ["UZB", "Uzbekistan", "🇺🇿"],
+    ["ENG", "England", "🏴"],
+    ["GHA", "Ghana", "🇬🇭"],
+    ["CRO", "Croatia", "🇭🇷"],
+    ["PAN", "Panama", "🇵🇦"],
+  ].map(([code, name, flag]) => ({ code, name, flag }));
+
+  const groups = [
+    ["A", ["MEX", "RSA", "KOR", "CZE"]],
+    ["B", ["SUI", "CAN", "BIH", "QAT"]],
+    ["C", ["BRA", "MAR", "SCO", "HAI"]],
+    ["D", ["USA", "AUS", "PAR", "TUR"]],
+    ["E", ["GER", "CIV", "ECU", "CUW"]],
+    ["F", ["NED", "JPN", "SWE", "TUN"]],
+    ["G", ["EGY", "IRN", "BEL", "NZL"]],
+    ["H", ["ESP", "URU", "CPV", "KSA"]],
+    ["I", ["FRA", "NOR", "SEN", "IRQ"]],
+    ["J", ["ARG", "AUT", "ALG", "JOR"]],
+    ["K", ["COL", "POR", "COD", "UZB"]],
+    ["L", ["ENG", "GHA", "CRO", "PAN"]],
+  ];
+
+  const teamByCode = Object.fromEntries(teams.map((team) => [team.code, team]));
+  const groupIds = groups.map(([id]) => id);
+
+  const round32 = [
+    { id: "73", seeds: [rank("A", 2), rank("B", 2)] },
+    { id: "74", seeds: [rank("E", 1), third("A/B/C/D/F", ["A", "B", "C", "D", "F"])] },
+    { id: "75", seeds: [rank("F", 1), rank("C", 2)] },
+    { id: "76", seeds: [rank("C", 1), rank("F", 2)] },
+    { id: "77", seeds: [rank("I", 1), third("C/D/F/G/H", ["C", "D", "F", "G", "H"])] },
+    { id: "78", seeds: [rank("E", 2), rank("I", 2)] },
+    { id: "79", seeds: [rank("A", 1), third("C/E/F/H/I", ["C", "E", "F", "H", "I"])] },
+    { id: "80", seeds: [rank("L", 1), third("E/H/I/J/K", ["E", "H", "I", "J", "K"])] },
+    { id: "81", seeds: [rank("D", 1), third("B/E/F/I/J", ["B", "E", "F", "I", "J"])] },
+    { id: "82", seeds: [rank("G", 1), third("A/E/H/I/J", ["A", "E", "H", "I", "J"])] },
+    { id: "83", seeds: [rank("K", 2), rank("L", 2)] },
+    { id: "84", seeds: [rank("H", 1), rank("J", 2)] },
+    { id: "85", seeds: [rank("B", 1), third("E/F/G/I/J", ["E", "F", "G", "I", "J"])] },
+    { id: "86", seeds: [rank("J", 1), rank("H", 2)] },
+    { id: "87", seeds: [rank("K", 1), third("D/E/I/J/L", ["D", "E", "I", "J", "L"])] },
+    { id: "88", seeds: [rank("D", 2), rank("G", 2)] },
+  ];
+
+  const round16 = [
+    match("89", ["73", "75"]),
+    match("90", ["74", "77"]),
+    match("91", ["76", "78"]),
+    match("92", ["79", "80"]),
+    match("93", ["83", "84"]),
+    match("94", ["81", "82"]),
+    match("95", ["86", "88"]),
+    match("96", ["85", "87"]),
+  ];
+
+  const quarterfinals = [
+    match("97", ["89", "90"]),
+    match("98", ["93", "94"]),
+    match("99", ["91", "92"]),
+    match("100", ["95", "96"]),
+  ];
+
+  const semifinals = [match("101", ["97", "98"]), match("102", ["99", "100"])];
+  const final = [match("104", ["101", "102"])];
+
+  const rounds = [
+    ["Round of 32", round32],
+    ["Round of 16", round16],
+    ["Quarterfinals", quarterfinals],
+    ["Semifinals", semifinals],
+    ["Final", final],
+  ];
+
+  let state = loadState();
+  let dragPayload = null;
+  let selectedTeam = null;
+  let toastTimer = null;
+
+  const el = {
+    groupGrid: document.querySelector("#groupGrid"),
+    thirdPlaceBoard: document.querySelector("#thirdPlaceBoard"),
+    bracketBoard: document.querySelector("#bracketBoard"),
+    championName: document.querySelector("#championName"),
+    championBadge: document.querySelector("#championBadge"),
+    qualifiedCount: document.querySelector("#qualifiedCount"),
+    thirdCount: document.querySelector("#thirdCount"),
+    winnerCount: document.querySelector("#winnerCount"),
+    selectedTeamStatus: document.querySelector("#selectedTeamStatus"),
+    toast: document.querySelector("#toast"),
+  };
+
+  render();
+
+  document.addEventListener("click", handleClick);
+  document.addEventListener("dragstart", handleDragStart);
+  document.addEventListener("dragend", handleDragEnd);
+  document.addEventListener("dragover", handleDragOver);
+  document.addEventListener("dragleave", handleDragLeave);
+  document.addEventListener("drop", handleDrop);
+
+  function rank(group, position) {
+    return { type: "rank", group, position, label: `${position}${group}` };
+  }
+
+  function third(label, allowed) {
+    return { type: "third", label: `3${label.replaceAll("/", "")}`, allowed };
+  }
+
+  function match(id, from) {
+    return { id, from };
+  }
+
+  function defaultState() {
+    return {
+      groups: Object.fromEntries(groups.map(([id, list]) => [id, [...list]])),
+      thirdRanking: ["ECU", "BIH", "SWE", "CRO", "KOR", "ALG", "PAR", "SCO", "CPV", "BEL", "COD", "SEN"],
+      winners: {},
+    };
+  }
+
+  function loadState() {
+    const fallback = defaultState();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return fallback;
+      return normalizeState({ ...fallback, ...saved });
+    } catch {
+      return fallback;
+    }
+  }
+
+  function normalizeState(nextState) {
+    const validTeams = new Set(teams.map((team) => team.code));
+    const normalizedGroups = {};
+
+    for (const [groupId, defaultTeams] of groups) {
+      const savedGroup = Array.isArray(nextState.groups?.[groupId]) ? nextState.groups[groupId] : [];
+      const merged = [...savedGroup, ...defaultTeams].filter((code, index, list) => {
+        return validTeams.has(code) && defaultTeams.includes(code) && list.indexOf(code) === index;
+      });
+      normalizedGroups[groupId] = merged.slice(0, 4);
+    }
+
+    return {
+      groups: normalizedGroups,
+      thirdRanking: Array.isArray(nextState.thirdRanking) ? nextState.thirdRanking.filter((code) => validTeams.has(code)) : [],
+      winners: nextState.winners && typeof nextState.winners === "object" ? { ...nextState.winners } : {},
+    };
+  }
+
+  function saveState(showMessage = false) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (showMessage) showToast("Prediction saved on this device.");
+  }
+
+  function render() {
+    state = normalizeState(state);
+    refreshThirdRanking();
+    pruneWinners();
+    renderChampion();
+    renderSummary();
+    renderGroups();
+    renderThirds();
+    renderBracket();
+    renderSelectedTeam();
+    saveState(false);
+  }
+
+  function renderChampion() {
+    const champion = state.winners["104"] ? teamByCode[state.winners["104"]] : null;
+    el.championName.textContent = champion ? champion.name : "Awaiting final pick";
+    el.championBadge.textContent = champion ? champion.code : "CUP";
+  }
+
+  function renderSummary() {
+    const round32Teams = getRound32Teams().filter(Boolean);
+    el.qualifiedCount.textContent = new Set(round32Teams).size.toString();
+    el.thirdCount.textContent = selectedThirdCodes().length.toString();
+    el.winnerCount.textContent = Object.keys(state.winners).length.toString();
+  }
+
+  function renderSelectedTeam() {
+    if (!selectedTeam || !teamByCode[selectedTeam]) {
+      el.selectedTeamStatus.textContent = "No team selected";
+      el.selectedTeamStatus.classList.remove("has-team");
+      return;
+    }
+
+    const team = teamByCode[selectedTeam];
+    el.selectedTeamStatus.textContent = `${team.code} ${team.name} selected`;
+    el.selectedTeamStatus.classList.add("has-team");
+  }
+
+  function renderGroups() {
+    el.groupGrid.innerHTML = groupIds
+      .map((groupId) => {
+        const list = state.groups[groupId];
+        const teamsHtml = list
+          .map((code, index) => {
+            const team = teamByCode[code];
+            const role = index < 2 ? "is-qualifier" : index === 2 ? "is-third" : "";
+            const upDisabled = index === 0 ? "disabled" : "";
+            const downDisabled = index === list.length - 1 ? "disabled" : "";
+            return `
+              <li class="group-team ${role}" draggable="true" data-team="${code}" data-group="${groupId}" data-group-index="${index}" data-selectable-team="${code}">
+                <span class="rank">${index + 1}</span>
+                ${teamLabel(team)}
+                <span class="move-controls" aria-label="${team.name} group rank controls">
+                  <button class="icon-button" type="button" title="Move up" data-action="move-group" data-group="${groupId}" data-team="${code}" data-dir="-1" ${upDisabled}>↑</button>
+                  <button class="icon-button" type="button" title="Move down" data-action="move-group" data-group="${groupId}" data-team="${code}" data-dir="1" ${downDisabled}>↓</button>
+                </span>
+              </li>
+            `;
+          })
+          .join("");
+
+        return `
+          <article class="group-card">
+            <div class="group-title">
+              <h3>Group ${groupId}</h3>
+              <span>1-2 + third</span>
+            </div>
+            <ol class="group-list" data-group-list="${groupId}">
+              ${teamsHtml}
+            </ol>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function renderThirds() {
+    const selected = state.thirdRanking.slice(0, 8);
+    const bubble = state.thirdRanking.slice(8);
+
+    el.thirdPlaceBoard.innerHTML = `
+      <div class="third-column">
+        <div class="third-column-header">
+          <h3>Selected</h3>
+          <span>${selected.length}/8</span>
+        </div>
+        <div class="third-list" data-third-zone="selected">
+          ${selected.map((code, index) => thirdChip(code, index)).join("")}
+        </div>
+      </div>
+      <div class="third-column">
+        <div class="third-column-header">
+          <h3>Bubble</h3>
+          <span>${bubble.length}</span>
+        </div>
+        <div class="third-list bubble" data-third-zone="bubble">
+          ${bubble.map((code, index) => thirdChip(code, index + 8)).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function thirdChip(code, index) {
+    const team = teamByCode[code];
+    const groupId = thirdGroupForTeam(code);
+    const selectedClass = index < 8 ? "selected" : "";
+    return `
+      <div class="third-chip ${selectedClass}" draggable="true" data-team="${code}" data-third-code="${code}" data-third-index="${index}" data-selectable-team="${code}">
+        <span class="rank">${index + 1}</span>
+        ${teamLabel(team, `Group ${groupId || "?"}`)}
+        <span class="move-controls" aria-label="${team.name} third-place rank controls">
+          <button class="icon-button" type="button" title="Move up" data-action="move-third" data-team="${code}" data-dir="-1" ${index === 0 ? "disabled" : ""}>↑</button>
+          <button class="icon-button" type="button" title="Move down" data-action="move-third" data-team="${code}" data-dir="1" ${index === state.thirdRanking.length - 1 ? "disabled" : ""}>↓</button>
+        </span>
+      </div>
+    `;
+  }
+
+  function renderBracket() {
+    el.bracketBoard.innerHTML = rounds
+      .map(([title, matches], roundIndex) => {
+        return `
+          <section class="round" style="--round-index: ${roundIndex}">
+            <div class="round-heading">
+              <h3>${title}</h3>
+              <small>${matches.length} ${matches.length === 1 ? "match" : "matches"}</small>
+            </div>
+            <div class="matches">
+              ${matches.map((item) => matchCard(item)).join("")}
+            </div>
+          </section>
+        `;
+      })
+      .join("");
+  }
+
+  function matchCard(item) {
+    const entrants = getMatchEntrants(item);
+    const labels = getMatchLabels(item);
+    const winnerCode = state.winners[item.id];
+    const winner = winnerCode ? teamByCode[winnerCode] : null;
+    return `
+      <article class="match-card ${winner ? "is-complete" : ""}">
+        <div class="match-meta">
+          <span>M${item.id}</span>
+          <span class="route">${labels.join(" vs ")}</span>
+        </div>
+        ${entrants
+          .map((code, index) => teamSlot(code, {
+            label: labels[index],
+            matchId: item.id,
+            picked: code && code === winnerCode,
+          }))
+          .join("")}
+        <button class="winner-slot ${winner ? "" : "empty"}" type="button" data-winner-match="${item.id}" ${winner ? `draggable="true" data-team="${winner.code}" data-selectable-team="${winner.code}"` : ""}>
+          <span class="slot-team">
+            ${winner ? `${teamLabel(winner)}` : "<span>Drop winner</span>"}
+          </span>
+          <span class="slot-label">Winner</span>
+        </button>
+      </article>
+    `;
+  }
+
+  function teamSlot(code, options) {
+    if (!code || !teamByCode[code]) {
+      return `
+        <button class="team-slot empty" type="button" disabled>
+          <span class="slot-team">Awaiting team</span>
+          <span class="slot-label">${options.label}</span>
+        </button>
+      `;
+    }
+
+    const team = teamByCode[code];
+    const picked = options.picked ? "is-picked" : "";
+    return `
+      <button class="team-slot ${picked}" type="button" draggable="true" data-team="${team.code}" data-match-team="${options.matchId}" data-selectable-team="${team.code}">
+        <span class="slot-team">${teamLabel(team)}</span>
+        <span class="slot-label">${options.label}</span>
+      </button>
+    `;
+  }
+
+  function teamLabel(team, meta = team.code) {
+    const metaHtml = meta && meta !== team.code ? `<span class="team-code">${meta}</span>` : "";
+    return `
+      <span class="team-main">
+        <span class="flag" style="--team-color: ${teamColor(team.code)}" aria-hidden="true">${team.code}</span>
+        <span class="team-name">${team.name}</span>
+        ${metaHtml}
+      </span>
+    `;
+  }
+
+  function teamColor(code) {
+    const palette = [
+      "#0f766e",
+      "#b42318",
+      "#2563eb",
+      "#c47f00",
+      "#6d5dfc",
+      "#0f766e",
+      "#b91c1c",
+      "#047857",
+      "#1d4ed8",
+      "#a16207",
+      "#be185d",
+      "#155e75",
+    ];
+    const hash = [...code].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return palette[hash % palette.length];
+  }
+
+  function getMatchEntrants(item) {
+    if (item.seeds) {
+      const allocation = allocateThirds();
+      return item.seeds.map((seed, index) => resolveSeed(seed, `${item.id}-${index}`, allocation));
+    }
+    return item.from.map((matchId) => state.winners[matchId] || null);
+  }
+
+  function getMatchLabels(item) {
+    if (item.seeds) return item.seeds.map((seed) => seed.label);
+    return item.from.map((matchId) => `W${matchId}`);
+  }
+
+  function resolveSeed(seed, slotKey, allocation) {
+    if (seed.type === "rank") return state.groups[seed.group][seed.position - 1] || null;
+    return allocation[slotKey] || null;
+  }
+
+  function allocateThirds() {
+    const selected = selectedThirdCodes().map((code, index) => ({
+      code,
+      group: thirdGroupForTeam(code),
+      rank: index,
+    }));
+    const slots = [];
+
+    for (const item of round32) {
+      item.seeds.forEach((seed, index) => {
+        if (seed.type !== "third") return;
+        slots.push({
+          key: `${item.id}-${index}`,
+          allowed: seed.allowed,
+          order: slots.length,
+        });
+      });
+    }
+
+    const orderedSlots = [...slots].sort((a, b) => {
+      const aCount = selected.filter((team) => a.allowed.includes(team.group)).length;
+      const bCount = selected.filter((team) => b.allowed.includes(team.group)).length;
+      return aCount - bCount || a.order - b.order;
+    });
+
+    const result = assignThirdSlots(orderedSlots, selected, 0, new Set(), {});
+    if (result) return result;
+
+    const fallback = {};
+    const used = new Set();
+    for (const slot of slots) {
+      const team = selected.find((candidate) => slot.allowed.includes(candidate.group) && !used.has(candidate.code));
+      if (team) {
+        fallback[slot.key] = team.code;
+        used.add(team.code);
+      }
+    }
+    return fallback;
+  }
+
+  function assignThirdSlots(slots, selected, slotIndex, used, allocation) {
+    if (slotIndex >= slots.length) return allocation;
+    const slot = slots[slotIndex];
+    const candidates = selected
+      .filter((team) => slot.allowed.includes(team.group) && !used.has(team.code))
+      .sort((a, b) => a.rank - b.rank);
+
+    for (const candidate of candidates) {
+      used.add(candidate.code);
+      const nextAllocation = { ...allocation, [slot.key]: candidate.code };
+      const solved = assignThirdSlots(slots, selected, slotIndex + 1, used, nextAllocation);
+      if (solved) return solved;
+      used.delete(candidate.code);
+    }
+
+    return null;
+  }
+
+  function selectedThirdCodes() {
+    return state.thirdRanking.slice(0, 8).filter((code) => currentThirdCodes().includes(code));
+  }
+
+  function getRound32Teams() {
+    return round32.flatMap((item) => getMatchEntrants(item));
+  }
+
+  function currentThirdCodes() {
+    return groupIds.map((groupId) => state.groups[groupId][2]).filter(Boolean);
+  }
+
+  function thirdGroupForTeam(code) {
+    return groupIds.find((groupId) => state.groups[groupId][2] === code) || "";
+  }
+
+  function refreshThirdRanking() {
+    const current = currentThirdCodes();
+    const existing = state.thirdRanking.filter((code) => current.includes(code));
+    const missing = current.filter((code) => !existing.includes(code));
+    state.thirdRanking = [...existing, ...missing];
+  }
+
+  function pruneWinners() {
+    let changed = false;
+    for (const [, matches] of rounds) {
+      for (const item of matches) {
+        const winnerCode = state.winners[item.id];
+        if (!winnerCode) continue;
+        const entrants = getMatchEntrants(item).filter(Boolean);
+        if (!entrants.includes(winnerCode)) {
+          delete state.winners[item.id];
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function handleClick(event) {
+    const actionButton = event.target.closest("[data-action]");
+    if (actionButton) {
+      handleAction(actionButton);
+      return;
+    }
+
+    const matchTeam = event.target.closest("[data-match-team]");
+    if (matchTeam && matchTeam.dataset.team) {
+      setWinner(matchTeam.dataset.matchTeam, matchTeam.dataset.team);
+      return;
+    }
+
+    const winnerSlot = event.target.closest("[data-winner-match]");
+    if (winnerSlot && selectedTeam) {
+      setWinner(winnerSlot.dataset.winnerMatch, selectedTeam);
+      return;
+    }
+
+    const selectable = event.target.closest("[data-selectable-team]");
+    if (selectable) {
+      selectedTeam = selectable.dataset.selectableTeam;
+      document
+        .querySelectorAll(".selected-outline")
+        .forEach((node) => node.classList.remove("selected-outline"));
+      selectable.classList.add("selected-outline");
+      renderSelectedTeam();
+    }
+  }
+
+  function handleAction(button) {
+    const action = button.dataset.action;
+
+    if (action === "move-group") {
+      moveGroupTeam(button.dataset.group, button.dataset.team, Number(button.dataset.dir));
+      return;
+    }
+
+    if (action === "move-third") {
+      moveThirdTeam(button.dataset.team, Number(button.dataset.dir));
+      return;
+    }
+
+    if (action === "save") {
+      saveState(true);
+      return;
+    }
+
+    if (action === "copy") {
+      copySummary();
+      return;
+    }
+
+    if (action === "clear-bracket") {
+      state.winners = {};
+      render();
+      showToast("Knockout picks cleared.");
+      return;
+    }
+
+    if (action === "reset") {
+      state = defaultState();
+      selectedTeam = null;
+      render();
+      showToast("Prediction board reset.");
+    }
+  }
+
+  function moveGroupTeam(groupId, code, direction) {
+    const list = state.groups[groupId];
+    const index = list.indexOf(code);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= list.length) return;
+    moveInArray(list, index, nextIndex);
+    render();
+  }
+
+  function moveThirdTeam(code, direction) {
+    const index = state.thirdRanking.indexOf(code);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= state.thirdRanking.length) return;
+    moveInArray(state.thirdRanking, index, nextIndex);
+    render();
+  }
+
+  function setWinner(matchId, code) {
+    const allMatches = rounds.flatMap(([, matches]) => matches);
+    const item = allMatches.find((matchItem) => matchItem.id === matchId);
+    if (!item) return;
+    const entrants = getMatchEntrants(item).filter(Boolean);
+    if (!entrants.includes(code)) {
+      showToast("That team is not in this match.");
+      return;
+    }
+    state.winners[matchId] = code;
+    pruneWinners();
+    selectedTeam = code;
+    render();
+  }
+
+  function handleDragStart(event) {
+    const draggable = event.target.closest("[draggable='true'][data-team]");
+    if (!draggable) return;
+    const payload = {
+      code: draggable.dataset.team,
+      group: draggable.dataset.group || "",
+      third: draggable.dataset.thirdCode || "",
+    };
+    dragPayload = payload;
+    selectedTeam = payload.code;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/json", JSON.stringify(payload));
+    event.dataTransfer.setData("text/plain", payload.code);
+    draggable.classList.add("dragging");
+    renderSelectedTeam();
+  }
+
+  function handleDragEnd() {
+    document.querySelectorAll(".dragging, .drop-hover").forEach((node) => {
+      node.classList.remove("dragging", "drop-hover");
+    });
+    dragPayload = null;
+  }
+
+  function handleDragOver(event) {
+    const target = getDropTarget(event.target);
+    if (!target) return;
+    event.preventDefault();
+    target.classList.add("drop-hover");
+  }
+
+  function handleDragLeave(event) {
+    const target = getDropTarget(event.target);
+    if (target) target.classList.remove("drop-hover");
+  }
+
+  function handleDrop(event) {
+    const target = getDropTarget(event.target);
+    if (!target) return;
+    event.preventDefault();
+    target.classList.remove("drop-hover");
+
+    const payload = readDropPayload(event);
+    if (!payload?.code) return;
+
+    if (target.dataset.groupList) {
+      dropOnGroupList(payload, target, event.target.closest("[data-group-index]"));
+      return;
+    }
+
+    if (target.dataset.thirdZone) {
+      dropOnThirdList(payload, target, event.target.closest("[data-third-index]"));
+      return;
+    }
+
+    if (target.dataset.winnerMatch) {
+      setWinner(target.dataset.winnerMatch, payload.code);
+    }
+  }
+
+  function getDropTarget(node) {
+    return node.closest("[data-group-list], [data-third-zone], [data-winner-match]");
+  }
+
+  function readDropPayload(event) {
+    if (dragPayload) return dragPayload;
+    try {
+      return JSON.parse(event.dataTransfer.getData("application/json"));
+    } catch {
+      const code = event.dataTransfer.getData("text/plain");
+      return code ? { code } : null;
+    }
+  }
+
+  function dropOnGroupList(payload, listTarget, itemTarget) {
+    const groupId = listTarget.dataset.groupList;
+    const list = state.groups[groupId];
+    const fromIndex = list.indexOf(payload.code);
+    if (fromIndex < 0) {
+      showToast("Teams stay inside their original group.");
+      return;
+    }
+    const targetIndex = itemTarget ? Number(itemTarget.dataset.groupIndex) : list.length - 1;
+    moveInArray(list, fromIndex, targetIndex);
+    render();
+  }
+
+  function dropOnThirdList(payload, listTarget, itemTarget) {
+    if (!currentThirdCodes().includes(payload.code)) {
+      showToast("Only third-place teams can enter this list.");
+      return;
+    }
+    const fromIndex = state.thirdRanking.indexOf(payload.code);
+    if (fromIndex < 0) return;
+    let targetIndex = itemTarget ? Number(itemTarget.dataset.thirdIndex) : state.thirdRanking.length - 1;
+    if (listTarget.dataset.thirdZone === "selected" && !itemTarget) targetIndex = 7;
+    moveInArray(state.thirdRanking, fromIndex, targetIndex);
+    render();
+  }
+
+  function moveInArray(list, fromIndex, toIndex) {
+    if (fromIndex === toIndex) return;
+    const [item] = list.splice(fromIndex, 1);
+    list.splice(toIndex, 0, item);
+  }
+
+  async function copySummary() {
+    const champion = state.winners["104"] ? teamByCode[state.winners["104"]].name : "No champion picked";
+    const groupLines = groupIds
+      .map((groupId) => {
+        const [first, second, thirdPlace] = state.groups[groupId].map((code) => teamByCode[code].name);
+        return `Group ${groupId}: 1) ${first}, 2) ${second}, 3) ${thirdPlace}`;
+      })
+      .join("\n");
+    const thirdLines = selectedThirdCodes().map((code, index) => `${index + 1}) ${teamByCode[code].name}`).join("\n");
+    const text = `FIFA 2026 Prediction\nChampion: ${champion}\n\n${groupLines}\n\nBest third-place picks:\n${thirdLines}`;
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Prediction copied.");
+    } catch {
+      showToast("Copy failed. Browser clipboard permission is blocked.");
+    }
+  }
+
+  function showToast(message) {
+    clearTimeout(toastTimer);
+    el.toast.textContent = message;
+    el.toast.classList.add("show");
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2400);
+  }
+})();
