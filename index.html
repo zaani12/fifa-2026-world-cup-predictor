@@ -20,6 +20,12 @@
             <h1>Prediction Board</h1>
           </div>
         </div>
+        <nav class="quick-nav" aria-label="Tournament sections">
+          <a href="#groupStage">Groups</a>
+          <a href="#thirdPlaceStage">Best Eight</a>
+          <a href="#knockoutStage" class="active">Bracket</a>
+          <a href="#summaryStats">Status</a>
+        </nav>
         <div class="toolbar" aria-label="Prediction controls">
           <button class="tool-button" type="button" data-action="save">
             <span aria-hidden="true">✓</span>
@@ -27,11 +33,15 @@
           </button>
           <button class="tool-button" type="button" data-action="copy">
             <span aria-hidden="true">⧉</span>
-            <span>Copy Picks</span>
+            <span>Copy</span>
+          </button>
+          <button class="tool-button whatsapp" type="button" data-action="share-whatsapp">
+            <span aria-hidden="true">WA</span>
+            <span>WhatsApp</span>
           </button>
           <button class="tool-button" type="button" data-action="clear-bracket">
             <span aria-hidden="true">↺</span>
-            <span>Clear Bracket</span>
+            <span>Clear</span>
           </button>
           <button class="tool-button danger" type="button" data-action="reset">
             <span aria-hidden="true">✕</span>
@@ -49,7 +59,7 @@
           <div id="championBadge" class="champion-badge" aria-hidden="true">🏆</div>
         </section>
 
-        <section class="summary-strip" aria-label="Current prediction summary">
+        <section id="summaryStats" class="summary-strip" aria-label="Current prediction summary">
           <div>
             <span id="qualifiedCount">0</span>
             <small>Round of 32 Teams</small>
@@ -68,7 +78,7 @@
           </div>
         </section>
 
-        <section class="workspace">
+        <section id="groupStage" class="workspace">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Group Stage</p>
@@ -81,7 +91,7 @@
           <div id="groupGrid" class="group-grid"></div>
         </section>
 
-        <section class="workspace compact">
+        <section id="thirdPlaceStage" class="workspace compact">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Third Place</p>
@@ -92,7 +102,7 @@
           <div id="thirdPlaceBoard" class="third-board"></div>
         </section>
 
-        <section class="workspace bracket-workspace">
+        <section id="knockoutStage" class="workspace bracket-workspace">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">Knockout Stage</p>
@@ -106,6 +116,13 @@
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <nav class="mobile-tabbar" aria-label="Mobile app navigation">
+      <a href="#groupStage">Groups</a>
+      <a href="#knockoutStage">Bracket</a>
+      <button type="button" data-action="share-whatsapp">Share</button>
+      <a href="#summaryStats">Status</a>
+      <button type="button" data-action="save">Save</button>
+    </nav>
 
     <script src="./app.js"></script>
   </body>
