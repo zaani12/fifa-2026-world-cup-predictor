@@ -321,11 +321,15 @@
   function renderBracket() {
     el.bracketBoard.innerHTML = rounds
       .map(([title, matches], roundIndex) => {
+        const completed = matches.filter((item) => state.winners[item.id]).length;
         return `
-          <section class="round" style="--round-index: ${roundIndex}">
+          <section class="round" style="--round-index: ${roundIndex}" data-round="${roundIndex + 1}">
             <div class="round-heading">
-              <h3>${title}</h3>
-              <small>${matches.length} ${matches.length === 1 ? "match" : "matches"}</small>
+              <div>
+                <span class="round-kicker">Stage ${roundIndex + 1}</span>
+                <h3>${title}</h3>
+              </div>
+              <small><strong>${completed}</strong>/${matches.length}</small>
             </div>
             <div class="matches">
               ${matches.map((item) => matchCard(item)).join("")}
@@ -347,16 +351,18 @@
           <span>M${item.id}</span>
           <span class="route">${labels.join(" vs ")}</span>
         </div>
-        ${entrants
-          .map((code, index) => teamSlot(code, {
-            label: labels[index],
-            matchId: item.id,
-            picked: code && code === winnerCode,
-          }))
-          .join("")}
-        <button class="winner-slot ${winner ? "" : "empty"}" type="button" data-winner-match="${item.id}" ${winner ? `draggable="true" data-team="${winner.code}" data-selectable-team="${winner.code}"` : ""}>
+        <div class="match-teams">
+          ${entrants
+            .map((code, index) => teamSlot(code, {
+              label: labels[index],
+              matchId: item.id,
+              picked: code && code === winnerCode,
+            }))
+            .join('<span class="versus" aria-hidden="true">VS</span>')}
+        </div>
+        <button class="winner-slot ${winner ? "has-winner" : "empty"}" type="button" data-winner-match="${item.id}" ${winner ? `draggable="true" data-team="${winner.code}" data-selectable-team="${winner.code}"` : ""}>
           <span class="slot-team">
-            ${winner ? `${teamLabel(winner)}` : "<span>Drop winner</span>"}
+            ${winner ? `${teamLabel(winner)}` : "<span>Winner slot</span>"}
           </span>
           <span class="slot-label">Winner</span>
         </button>
