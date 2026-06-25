@@ -117,6 +117,22 @@
     ["Semifinals", semifinals],
     ["Final", final],
   ];
+  const allMatches = [...round32, ...round16, ...quarterfinals, ...semifinals, ...final];
+  const matchById = Object.fromEntries(allMatches.map((item) => [item.id, item]));
+  const bracketMapSides = {
+    left: {
+      r32: ["73", "75", "74", "77", "83", "84", "81", "82"],
+      r16: ["89", "90", "93", "94"],
+      qf: ["97", "98"],
+      sf: ["101"],
+    },
+    right: {
+      sf: ["102"],
+      qf: ["99", "100"],
+      r16: ["91", "92", "95", "96"],
+      r32: ["76", "78", "79", "80", "86", "88", "85", "87"],
+    },
+  };
 
   let state = loadState();
   let dragPayload = null;
@@ -126,6 +142,7 @@
   const el = {
     groupGrid: document.querySelector("#groupGrid"),
     thirdPlaceBoard: document.querySelector("#thirdPlaceBoard"),
+    bracketMap: document.querySelector("#bracketMap"),
     bracketBoard: document.querySelector("#bracketBoard"),
     championName: document.querySelector("#championName"),
     championBadge: document.querySelector("#championBadge"),
@@ -208,6 +225,7 @@
     renderSummary();
     renderGroups();
     renderThirds();
+    renderBracketMap();
     renderBracket();
     renderSelectedTeam();
     saveState(false);
@@ -338,6 +356,91 @@
         `;
       })
       .join("");
+  }
+
+  function renderBracketMap() {
+    const champion = state.winners["104"] ? teamByCode[state.winners["104"]] : null;
+    const finalistA = state.winners["101"] ? teamByCode[state.winners["101"]] : null;
+    const finalistB = state.winners["102"] ? teamByCode[state.winners["102"]] : null;
+
+    el.bracketMap.innerHTML = `
+      <div class="map-header">
+        <div>
+          <p class="eyebrow">Knockout Map</p>
+          <h3>Elimination directe</h3>
+        </div>
+        <button class="map-jump" type="button" data-action="scroll-bracket">Vue complete</button>
+      </div>
+      <div class="map-field" aria-label="World Cup knockout bracket overview">
+        <div class="map-side map-left">
+          ${mapColumn("Round 32", bracketMapSides.left.r32, "r32")}
+          ${mapColumn("Round 16", bracketMapSides.left.r16, "r16")}
+          ${mapColumn("Quarter", bracketMapSides.left.qf, "qf")}
+          ${mapColumn("Semi", bracketMapSides.left.sf, "sf")}
+        </div>
+        <div class="map-center">
+          <div class="map-final-card">
+            <span class="map-final-label">Finale</span>
+            <div class="map-finalists">
+              ${mapFinalist(finalistA)}
+              ${mapFinalist(finalistB)}
+            </div>
+            <div class="map-champion ${champion ? "has-team" : ""}">
+              ${champion ? mapTeam(champion.code, true) : mapEmptyTeam("Champion")}
+            </div>
+          </div>
+        </div>
+        <div class="map-side map-right">
+          ${mapColumn("Semi", bracketMapSides.right.sf, "sf")}
+          ${mapColumn("Quarter", bracketMapSides.right.qf, "qf")}
+          ${mapColumn("Round 16", bracketMapSides.right.r16, "r16")}
+          ${mapColumn("Round 32", bracketMapSides.right.r32, "r32")}
+        </div>
+      </div>
+    `;
+  }
+
+  function mapColumn(label, ids, density) {
+    return `
+      <div class="map-column density-${density}" aria-label="${label}">
+        ${ids.map((id) => mapMatch(id)).join("")}
+      </div>
+    `;
+  }
+
+  function mapMatch(id) {
+    const item = matchById[id];
+    const entrants = getMatchEntrants(item);
+    const winnerCode = state.winners[id];
+    const label = getMatchLabels(item).join(" vs ");
+    return `
+      <button class="map-match ${winnerCode ? "is-live" : ""}" type="button" title="M${id}: ${label}" data-map-match="${id}">
+        <span class="map-match-id">M${id}</span>
+        ${entrants.map((code) => mapTeam(code, code && code === winnerCode)).join("")}
+      </button>
+    `;
+  }
+
+  function mapTeam(code, active = false) {
+    if (!code || !teamByCode[code]) return mapEmptyTeam("TBD");
+    const team = teamByCode[code];
+    return `
+      <span class="map-team ${active ? "active" : ""}" title="${team.name}">
+        <span class="map-badge" style="--team-color: ${teamColor(team.code)}">${team.code}</span>
+      </span>
+    `;
+  }
+
+  function mapFinalist(team) {
+    return team ? mapTeam(team.code, false) : mapEmptyTeam("Finalist");
+  }
+
+  function mapEmptyTeam(label) {
+    return `
+      <span class="map-team empty" title="${label}">
+        <span class="map-shield" aria-hidden="true"></span>
+      </span>
+    `;
   }
 
   function matchCard(item) {
@@ -592,6 +695,11 @@
       state.winners = {};
       render();
       showToast("Knockout picks cleared.");
+      return;
+    }
+
+    if (action === "scroll-bracket") {
+      el.bracketBoard.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
